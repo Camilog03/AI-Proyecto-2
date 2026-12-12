@@ -91,6 +91,36 @@ def _con_dano(estado, quien, dano):
     return estado._replace(pv_e=max(0, estado.pv_e - dano))
 
 
+def caras_dado(accion):
+    """Caras que usa una acción durante una partida real."""
+    if accion == "Atacar de cerca":
+        return range(1, 5)       # d4
+    if accion in ("Correr", "Disparar"):
+        return range(1, 7)       # d6
+    return ()
+
+
+def resultado_dado(estado, accion, cara):
+    """Devuelve el estado producido por una cara concreta del dado."""
+    quien = quien_juega(estado)
+    (fila, col), _ = _mi_posicion_y_rival(estado, quien)
+    base = estado._replace(turno=estado.turno + 1)
+
+    if accion in DIRECCIONES:
+        df, dc = DIRECCIONES[accion]
+        return _con_posicion(base, quien, fila + df, col + dc)
+    if accion == "Correr":
+        avance = 2 if cara >= 3 else 1
+        return _con_posicion(base, quien, fila, col + avance)
+    if accion == "Atacar de cerca":
+        return _con_dano(base, quien, cara)
+    if accion == "Disparar":
+        return _con_dano(base, quien, 2) if cara >= 4 else base
+    if accion == "Esperar":
+        return base
+    raise ValueError(f"Acción desconocida: {accion}")
+
+
 def _agrupar(lista):
     """Junta resultados que dejan el MISMO estado sumando sus probabilidades."""
     grupos = {}

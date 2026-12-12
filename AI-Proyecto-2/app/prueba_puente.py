@@ -25,6 +25,10 @@ assert j.resultados(e0, "Correr") == [
 
 # Disparar: 1/2 daño 2, 1/2 nada
 assert [p for p, _ in j.resultados(e0, "Disparar")] == [Fraction(1, 2), Fraction(1, 2)]
+assert tuple(j.caras_dado("Correr")) == (1, 2, 3, 4, 5, 6)
+assert tuple(j.caras_dado("Atacar de cerca")) == (1, 2, 3, 4)
+assert j.resultado_dado(e0, "Correr", 2).col_e == 2
+assert j.resultado_dado(e0, "Correr", 3).col_e == 3
 
 # Atacar: 4 ramas de 1/4; si el rival tiene 2 PV, los daños 2, 3 y 4 se agrupan en 3/4
 cerca = j.Estado(2, 2, 2, 2, 3, 7, 2)

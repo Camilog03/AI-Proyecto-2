@@ -52,9 +52,25 @@ def experimento_1(juego):
     v = minimax.valor(juego, inicial)
     print(f"Valor del estado inicial (visto desde el PNJ): {v} = {float(v):.4f}")
     print("Valor de cada primera acción de la persona (desde el PNJ; MENOR = mejor para la persona):")
+    valores_acciones = []
     for accion in juego.acciones_legales(inicial):
         va = minimax.valor_accion(juego, inicial, accion)
-        print(f"  {accion:<20} {str(va):>10} = {float(va):+.4f}")
+        valores_acciones.append((accion, va))
+
+    mejor_valor = min(valor for _, valor in valores_acciones)
+    mejores_acciones = [accion for accion, valor in valores_acciones if valor == mejor_valor]
+    for accion, va in valores_acciones:
+        marca = "  <-- MEJOR PARA LA PERSONA" if accion in mejores_acciones else ""
+        print(f"  {accion:<20} {str(va):>10} = {float(va):+.4f}{marca}")
+
+    print(f"Mejor valor para la persona: {mejor_valor} = {float(mejor_valor):+.4f}")
+    print(f"Accion(es) recomendada(s): {', '.join(mejores_acciones)}")
+    if v > 0:
+        print("Ventaja: el PNJ.")
+    elif v < 0:
+        print("Ventaja: la persona.")
+    else:
+        print("Ventaja: ninguna; el estado inicial esta equilibrado.")
     return v
 
 
@@ -85,7 +101,8 @@ def experimento_3(juego, partidas=1000):
 
 
 if __name__ == "__main__":
-    nombre = sys.argv[1] if len(sys.argv) > 1 else "puente"
+    # Sin argumentos se ejecutan los tres experimentos de ambos juegos.
+    nombre = sys.argv[1] if len(sys.argv) > 1 else "ambos"
     cual = sys.argv[2] if len(sys.argv) > 2 else "todos"
     inicio = time.time()
     try:
