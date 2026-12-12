@@ -80,22 +80,37 @@ Después del turno 5 la partida termina (`turno = 6`). La exploradora tiene 1 PV
 
 Acciones legales de la exploradora: Moverse arriba, Moverse abajo, Moverse izquierda, Atacar de cerca, Esperar. (Moverse derecha no, está el goblin; Correr no, el goblin bloquea la casilla (2,4); Disparar no, distancia 1.)
 
-```
-MIN (persona), estado (4, E=(2,3) 1PV, G=(2,4) 3PV)
- |
- |-- Moverse arriba      sin dado -> nodo MAX, goblin vivo, nadie cambia PV -> V = +1
- |-- Moverse abajo       sin dado -> nodo MAX, goblin vivo                  -> V = +1
- |-- Moverse izquierda   sin dado -> nodo MAX, goblin vivo                  -> V = +1
- |-- Esperar             sin dado -> nodo MAX, goblin vivo                  -> V = +1
- |
- +-- Atacar de cerca     AZAR d4, el goblin tiene 3 PV:
-        daño 1 (1/4) -> goblin 2 PV, nodo MAX                   V = +1
-        daño 2 (1/4) -> goblin 1 PV, nodo MAX                   V = +1
-        daño 3 o 4 (1/4 + 1/4 = 1/2) -> goblin 0 PV, FINAL      V = -1
-        valor = 1/4·(+1) + 1/4·(+1) + 1/2·(−1) = 1/4 + 1/4 − 1/2 = 0
+Las flechas gruesas marcan la partida con semilla `9`. El rombo representa
+la tirada del d4. Las cuatro acciones sin dado llevan a estados distintos,
+pero se agrupan porque todos tienen el mismo valor para MAX.
 
-Valor del nodo MIN = mín( +1, +1, +1, +1, 0 ) = 0   --> la persona escoge Atacar de cerca
+```mermaid
+flowchart TD
+    MIN4["Turno 4 · MIN · Exploradora<br/>E: 1 PV · G: 3 PV · V = 0"]
+    MIN4 --> ARR["Moverse arriba"]
+    MIN4 --> ABA["Moverse abajo"]
+    MIN4 --> IZQ["Moverse izquierda"]
+    MIN4 --> ESP["Esperar"]
+    MIN4 ==>|"Atacar de cerca"| DADO{"Azar · d4<br/>V = 0"}
+
+    ARR --> MAX3["Turno 5 · MAX · Goblin<br/>G: 3 PV · V = +1 en cada estado"]
+    ABA --> MAX3
+    IZQ --> MAX3
+    ESP --> MAX3
+
+    DADO ==>|"Daño 1 · 1/4"| MAX2["Turno 5 · MAX · Goblin<br/>G: 2 PV · V = +1"]
+    DADO -->|"Daño 2 · 1/4"| MAX1["Turno 5 · MAX · Goblin<br/>G: 1 PV · V = +1"]
+    DADO -->|"Daño 3 o 4 · 1/2"| GANA_E(["G: 0 PV · Sin turno 5<br/>Gana la exploradora · utilidad −1"])
+
+    MAX2 ==>|"Moverse arriba · desempate"| GANA_G(["E: 1 PV · G: 2 PV<br/>Gana el goblin por turnos · utilidad +1"])
+    MAX2 --> OTRAS["Moverse abajo, Atacar de cerca o Esperar<br/>Utilidad +1 en cada caso"]
+    MAX1 --> VICTORIA1(["Cualquier acción legal<br/>Gana el goblin · utilidad +1"])
+    MAX3 --> VICTORIA3(["Cualquier acción legal<br/>Gana el goblin · utilidad +1"])
 ```
+
+**E** = exploradora; **G** = goblin; **V** = valor esperado para el goblin.
+El ataque vale `1/4 · (+1) + 1/4 · (+1) + 1/2 · (−1) = 0`. MIN elige ese
+`0` frente al `+1` de las otras cuatro acciones.
 
 **Valor del estado del turno 4 = 0** (el programa también da 0). Es la única acción con la que la exploradora puede ganar: matar al goblin ya (probabilidad 1/2). Cualquier otra cosa le regala la partida por turnos.
 

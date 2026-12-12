@@ -295,18 +295,25 @@ class InterfazTkinter:
         principal = ttk.Frame(self.raiz, padding=15)
         principal.pack(fill="both", expand=True)
         principal.columnconfigure(0, weight=1)
+        principal.columnconfigure(1, weight=1)
         principal.rowconfigure(2, weight=1)
 
         vida = ttk.LabelFrame(principal, text="Puntos de vida", padding=(8, 2))
         vida.grid(row=0, column=1, rowspan=2, sticky="ew", padx=(12, 0), pady=(0, 5))
         estado_inicial = self.juego.estado_inicial()
+        estilo = ttk.Style(self.raiz)
+        estilo.configure("Vida.Horizontal.TProgressbar", thickness=18)
         self.barras_vida = {}
         for columna, (campo, titulo) in enumerate(zip(datos["campos_vida"], ("Jugador", "Enemigo"))):
             vida.columnconfigure(columna, weight=1)
             etiqueta = ttk.Label(vida, anchor="center", width=19)
             etiqueta.grid(row=0, column=columna, sticky="ew", padx=4)
             barra = ttk.Progressbar(
-                vida, mode="determinate", maximum=getattr(estado_inicial, campo)
+                vida,
+                mode="determinate",
+                maximum=getattr(estado_inicial, campo),
+                value=getattr(estado_inicial, campo),
+                style="Vida.Horizontal.TProgressbar",
             )
             barra.grid(row=1, column=columna, sticky="ew", padx=4, pady=(2, 0))
             self.barras_vida[campo] = (titulo, etiqueta, barra)
