@@ -125,7 +125,7 @@ def _argumentos():
         print("0. Salir")
         opciones = {"1": "cripta", "2": "puente"}
         while True:
-            opcion = input("Escoge el juego: ").strip()
+            opcion = input("Escoge la Opción: ").strip()
             if opcion == "0":
                 return None, None
             if opcion in opciones:
@@ -137,6 +137,17 @@ def _argumentos():
 
 
 if __name__ == "__main__":
-    juego, semilla = _argumentos()
-    if juego is not None:
-        jugar(juego, semilla)
+    # Con el menú interactivo se pueden jugar varias partidas seguidas.
+    # Si se reciben argumentos, se conserva la ejecución directa de una partida.
+    if len(sys.argv) > 1:
+        juego, semilla = _argumentos()
+        if juego is not None:
+            jugar(juego, semilla)
+    else:
+        while True:
+            juego, semilla = _argumentos()
+            if juego is None:
+                print("Saliendo de la consola.")
+                break
+            jugar(juego, semilla)
+            print("\nLa partida terminó. Regresando al menú principal...")
