@@ -113,16 +113,34 @@ Estado = (4, 6, 9, False, False, False, True)
 Es decir, el paladín tiene 6 PV, el nigromante 9 PV, ninguno tiene escudo, el
 paladín todavía conserva la poción y el nigromante ya gastó Drenar vida.
 
-### Turno 5: paladín, nodo MIN
+El árbol muestra los valores de todas las acciones consideradas y desarrolla
+las ramas de las acciones elegidas. Las flechas gruesas marcan el recorrido de
+la partida con semilla `0`; `V` indica el valor esperado.
 
-```text
-MIN (paladín), estado (4, paladín 6 PV, nigromante 9 PV)
- |
- |-- Espada          -> 15/16
- |-- Golpe sagrado   -> 1/2
- |-- Escudo          -> 1
- +-- Poción          -> 1/2
+```mermaid
+flowchart TD
+    T5["Turno 5 · MIN · Paladín<br/>P: 6 PV · N: 9 PV<br/>V = 1/2"]
+    T5 --> Espada["Espada<br/>V = 15/16"]
+    T5 ==> Golpe{"Golpe sagrado · azar (d6)<br/>V = 1/2"}
+    T5 --> EscudoP["Escudo<br/>V = 1"]
+    T5 --> Pocion["Poción<br/>V = 1/2"]
+
+    Golpe ==>|"Éxito · 1/2"| T6Exito["Turno 6 · MAX · Nigromante<br/>P: 6 PV · N: 3 PV<br/>V = 0"]
+    Golpe -->|"Fallo · 1/2"| T6Fallo["Turno 6 · MAX · Nigromante<br/>P: 6 PV · N: 9 PV<br/>V = +1"]
+
+    T6Exito --> Rayo["Rayo<br/>V = −1/4"]
+    T6Exito ==> Maldicion{"Maldición · azar (d6)<br/>V = 0"}
+    T6Exito --> EscudoN["Escudo<br/>V = −1"]
+    T6Fallo --> Alternativas["Rayo, Maldición o Escudo<br/>V = +1 para cada acción"]
+
+    Maldicion -->|"Éxito · 1/2"| GanaN(["P: 0 PV · N: 3 PV<br/>Gana el nigromante · utilidad +1"])
+    Maldicion ==>|"Fallo · 1/2"| GanaP(["P: 6 PV · N: 3 PV<br/>Gana el paladín · utilidad −1"])
 ```
+
+**P** = paladín; **N** = nigromante. Las utilidades se expresan desde el
+punto de vista del nigromante.
+
+### Turno 5: paladín, nodo MIN
 
 El paladín escoge **Golpe sagrado**, porque MIN busca el valor menor. Poción
 también vale `1/2`, pero Golpe sagrado aparece primero en la tabla y gana el
@@ -167,6 +185,34 @@ En la partida real el d6 de Maldición falló, por lo que el estado final fue:
 ```text
 (6, 6, 3, False, False, False, True)
 ```
+
+El árbol muestra los valores de todas las acciones consideradas y desarrolla
+las ramas de las acciones elegidas. Las flechas gruesas marcan el recorrido de
+la partida con semilla `0`; `V` indica el valor esperado.
+
+```mermaid
+flowchart TD
+    T5["Turno 5 · MIN · Paladín<br/>P: 6 PV · N: 9 PV<br/>V = 1/2"]
+    T5 --> Espada["Espada<br/>V = 15/16"]
+    T5 ==> Golpe{"Golpe sagrado · azar (d6)<br/>V = 1/2"}
+    T5 --> EscudoP["Escudo<br/>V = 1"]
+    T5 --> Pocion["Poción<br/>V = 1/2"]
+
+    Golpe ==>|"Éxito · 1/2"| T6Exito["Turno 6 · MAX · Nigromante<br/>P: 6 PV · N: 3 PV<br/>V = 0"]
+    Golpe -->|"Fallo · 1/2"| T6Fallo["Turno 6 · MAX · Nigromante<br/>P: 6 PV · N: 9 PV<br/>V = +1"]
+
+    T6Exito --> Rayo["Rayo<br/>V = −1/4"]
+    T6Exito ==> Maldicion{"Maldición · azar (d6)<br/>V = 0"}
+    T6Exito --> EscudoN["Escudo<br/>V = −1"]
+    T6Fallo --> Alternativas["Rayo, Maldición o Escudo<br/>V = +1 para cada acción, Gana el nigromante"]
+
+
+    Maldicion -->|"Éxito · 1/2"| GanaN(["P: 0 PV · N: 3 PV<br/>Gana el nigromante · utilidad +1"])
+    Maldicion ==>|"Fallo · 1/2"| GanaP(["P: 6 PV · N: 3 PV<br/>Gana el paladín · utilidad −1"])
+```
+
+**P** = paladín; **N** = nigromante. Las utilidades se expresan desde el
+punto de vista del nigromante.
 
 El paladín ganó por tener más PV al terminar los seis turnos. La rama de fallo
 del primer Golpe sagrado también favorecía al nigromante: con 9 PV contra 6,

@@ -72,12 +72,14 @@ JUEGOS = {
         "nombre": "La cripta del nigromante",
         "persona": "Paladín",
         "pnj": "Nigromante",
+        "campos_vida": ("pv_paladin", "pv_nigromante"),
     },
     "puente": {
         "modulo": "juego_puente",
         "nombre": "Emboscada en el puente",
         "persona": "Exploradora",
         "pnj": "Goblin",
+        "campos_vida": ("pv_e", "pv_g"),
     },
 }
 
@@ -295,6 +297,20 @@ class InterfazTkinter:
         principal.columnconfigure(0, weight=1)
         principal.rowconfigure(2, weight=1)
 
+        vida = ttk.LabelFrame(principal, text="Puntos de vida", padding=(8, 2))
+        vida.grid(row=0, column=1, rowspan=2, sticky="ew", padx=(12, 0), pady=(0, 5))
+        estado_inicial = self.juego.estado_inicial()
+        self.barras_vida = {}
+        for columna, (campo, titulo) in enumerate(zip(datos["campos_vida"], ("Jugador", "Enemigo"))):
+            vida.columnconfigure(columna, weight=1)
+            etiqueta = ttk.Label(vida, anchor="center", width=19)
+            etiqueta.grid(row=0, column=columna, sticky="ew", padx=4)
+            barra = ttk.Progressbar(
+                vida, mode="determinate", maximum=getattr(estado_inicial, campo)
+            )
+            barra.grid(row=1, column=columna, sticky="ew", padx=4, pady=(2, 0))
+            self.barras_vida[campo] = (titulo, etiqueta, barra)
+
         ttk.Label(
             principal,
             text=datos["nombre"],
@@ -305,7 +321,7 @@ class InterfazTkinter:
         self.etiqueta_turno.grid(row=1, column=0, sticky="w", pady=(8, 5))
 
         contenido = ttk.PanedWindow(principal, orient="horizontal")
-        contenido.grid(row=2, column=0, sticky="nsew")
+        contenido.grid(row=2, column=0, columnspan=2, sticky="nsew")
 
         izquierda = ttk.Frame(contenido, padding=(0, 0, 10, 0))
         derecha = ttk.Frame(contenido, padding=(10, 0, 0, 0))
@@ -329,12 +345,26 @@ class InterfazTkinter:
         self.registro = tk.Text(derecha, width=42, wrap="word", state="disabled")
         self.registro.pack(fill="both", expand=True, pady=(5, 0))
 
-        acciones_frame = ttk.LabelFrame(principal, text="Acciones del jugador", padding=10)
-        acciones_frame.grid(row=3, column=0, sticky="ew", pady=(12, 0))
-        self.marco_acciones = acciones_frame
+        panel_turno = ttk.Frame(principal)
+        panel_turno.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        panel_turno.columnconfigure(0, weight=1)
+
+        self.marco_acciones = ttk.LabelFrame(panel_turno, text="Acciones del jugador", padding=10)
+        self.marco_acciones.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
+
+        dados = ttk.LabelFrame(panel_turno, text="Resultado de los dados", padding=10)
+        dados.grid(row=0, column=1, sticky="ns")
+        self.etiquetas_dados = {}
+        for columna, (bando, titulo) in enumerate((("PERSONA", "Jugador"), ("PNJ", "Enemigo"))):
+            ttk.Label(dados, text=titulo).grid(row=0, column=columna)
+            resultado = ttk.Label(
+                dados, text="—", font=("Segoe UI", 20, "bold"), width=9, anchor="center"
+            )
+            resultado.grid(row=1, column=columna, padx=4)
+            self.etiquetas_dados[bando] = resultado
 
         controles = ttk.Frame(principal)
-        controles.grid(row=4, column=0, sticky="ew", pady=(10, 0))
+        controles.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         ttk.Button(controles, text="Volver al menú", command=self.mostrar_seleccion).pack(side="left")
         self.boton_nueva = ttk.Button(controles, text="Nueva partida", command=self.mostrar_seleccion)
         self.boton_nueva.pack(side="right")
@@ -354,6 +384,12 @@ class InterfazTkinter:
             text=f"({nodo}) Turno {turno_visible}/{self.juego.MAX_TURNOS} | {personaje}"
         )
 
+        for campo, (titulo, etiqueta, barra) in self.barras_vida.items():
+            puntos = getattr(self.estado, campo)
+            maximo = int(barra["maximum"])
+            barra.config(value=puntos)
+            etiqueta.config(text=f"{titulo}: {puntos}/{maximo} PV")
+
         self.etiqueta_estado.config(state="normal")
         self.etiqueta_estado.delete("1.0", "end")
         self.etiqueta_estado.insert("1.0", self.juego.texto_estado(self.estado))
@@ -362,21 +398,22 @@ class InterfazTkinter:
         if self.nombre_juego == "puente":
             self.dibujar_cuadricula_puente()
 
-        for boton in self.botones_acciones:
-            boton.destroy()
+        for widget in self.marco_acciones.winfo_children():
+            widget.destroy()
         self.botones_acciones.clear()
 
         if self.juego.es_final(self.estado):
             self.mostrar_final()
         elif quien == "PERSONA":
             acciones = self.juego.acciones_legales(self.estado)
-            for accion in acciones:
+            for indice, accion in enumerate(acciones):
                 boton = ttk.Button(
                     self.marco_acciones,
                     text=accion,
                     command=lambda accion=accion: self.turno_persona(accion),
                 )
-                boton.pack(side="left", padx=4, pady=3)
+                fila, columna = divmod(indice, 2)
+                boton.grid(row=fila, column=columna, sticky="ew", padx=4, pady=3)
                 self.botones_acciones.append(boton)
         else:
             ttk.Label(self.marco_acciones, text="El PNJ está calculando su jugada...").pack(anchor="w")
@@ -507,6 +544,7 @@ class InterfazTkinter:
         self.registro.config(state="disabled")
 
     def ejecutar_accion(self, accion):
+        quien = self.juego.quien_juega(self.estado)
         caras = tuple(self.juego.caras_dado(accion))
         if caras:
             cara = self.rng.choice(caras)
@@ -518,6 +556,7 @@ class InterfazTkinter:
             muestra = "sin dado"
         anterior = self.estado
         self.estado = siguiente
+        self.etiquetas_dados[quien].config(text=muestra)
         return anterior, muestra
 
     def describir_resultado(self, antes, despues, accion):
