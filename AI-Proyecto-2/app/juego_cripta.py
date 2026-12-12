@@ -102,51 +102,67 @@ def _danar(estado, objetivo, dano):
     ), dano_real
 
 
+def caras_dado(accion):
+    """Caras que usa una acción durante una partida real; ``()`` si no lanza dado."""
+    if accion in ("Espada", "Rayo", "Poción", "Drenar vida"):
+        return range(1, 5)       # d4
+    if accion in ("Golpe sagrado", "Maldición"):
+        return range(1, 7)       # d6
+    return ()
+
+
+def resultado_dado(estado, accion, cara):
+    """Devuelve el estado producido por una cara concreta del dado.
+
+    Esta función se usa para mostrar la cara obtenida en consola. El minimax
+    sigue usando ``resultados``, que agrupa las caras con el mismo estado.
+    """
+    quien = quien_juega(estado)
+    base = estado._replace(turno=estado.turno + 1)
+
+    if accion in ("Espada", "Rayo"):
+        objetivo = "PNJ" if quien == "PERSONA" else "PERSONA"
+        return _danar(base, objetivo, cara)[0]
+
+    if accion in ("Golpe sagrado", "Maldición"):
+        if cara >= 4:
+            objetivo = "PNJ" if quien == "PERSONA" else "PERSONA"
+            return _danar(base, objetivo, 6)[0]
+        return base
+
+    if accion == "Poción":
+        return base._replace(
+            pv_paladin=min(PV_MAX_PALADIN, base.pv_paladin + cara + 2),
+            pocion_usada=True,
+        )
+
+    if accion == "Drenar vida":
+        siguiente, dano_real = _danar(base, "PERSONA", cara)
+        return siguiente._replace(
+            pv_nigromante=min(PV_MAX_NIGROMANTE, base.pv_nigromante + dano_real),
+            drenar_usado=True,
+        )
+
+    if accion == "Escudo":
+        campo = "escudo_paladin" if quien == "PERSONA" else "escudo_nigromante"
+        return base._replace(**{campo: True})
+
+    raise ValueError(f"Acción desconocida: {accion}")
+
+
 def resultados(estado, accion):
     """Devuelve ramas ``(probabilidad, estado)`` y aumenta el turno en uno.
 
     Los dados se representan exactamente; aquí no se lanzan dados aleatorios.
     """
-    quien = quien_juega(estado)
-    base = estado._replace(turno=estado.turno + 1)
     lista = []
 
-    if accion in ("Espada", "Rayo"):
-        objetivo = "PNJ" if quien == "PERSONA" else "PERSONA"
-        for dano in (1, 2, 3, 4):
-            siguiente, _ = _danar(base, objetivo, dano)
-            lista.append((Fraction(1, 4), siguiente))
-
-    elif accion in ("Golpe sagrado", "Maldición"):
-        objetivo = "PNJ" if quien == "PERSONA" else "PERSONA"
-        siguiente, _ = _danar(base, objetivo, 6)
-        lista.extend(((Fraction(1, 2), siguiente), (Fraction(1, 2), base)))
-
+    caras = caras_dado(accion)
+    if caras:
+        probabilidad = Fraction(1, len(caras))
+        lista = [(probabilidad, resultado_dado(estado, accion, cara)) for cara in caras]
     elif accion == "Escudo":
-        campo = "escudo_paladin" if quien == "PERSONA" else "escudo_nigromante"
-        lista.append((Fraction(1), base._replace(**{campo: True})))
-
-    elif accion == "Poción":
-        for curacion in (3, 4, 5, 6):
-            lista.append((
-                Fraction(1, 4),
-                base._replace(
-                    pv_paladin=min(PV_MAX_PALADIN, base.pv_paladin + curacion),
-                    pocion_usada=True,
-                ),
-            ))
-
-    elif accion == "Drenar vida":
-        for dano in (1, 2, 3, 4):
-            siguiente, dano_real = _danar(base, "PERSONA", dano)
-            lista.append((
-                Fraction(1, 4),
-                siguiente._replace(
-                    pv_nigromante=min(PV_MAX_NIGROMANTE, base.pv_nigromante + dano_real),
-                    drenar_usado=True,
-                ),
-            ))
-
+        lista.append((Fraction(1), resultado_dado(estado, accion, 0)))
     else:
         raise ValueError(f"Acción desconocida: {accion}")
 

@@ -6,6 +6,8 @@ import minimax
 
 
 e0 = j.estado_inicial()
+
+# Estado inicial y turnos
 assert e0 == j.Estado(0, 12, 11, False, False, False, False)
 assert j.quien_juega(e0) == "PERSONA"
 assert j.acciones_legales(e0) == ["Espada", "Golpe sagrado", "Escudo", "Poción"]
@@ -16,6 +18,12 @@ for accion in j.acciones_legales(e0):
 # La espada tiene cuatro ramas d4 y el escudo reduce 3 de daño una sola vez.
 espada = j.resultados(e0, "Espada")
 assert len(espada) == 4
+assert tuple(j.caras_dado("Espada")) == (1, 2, 3, 4)
+assert tuple(j.caras_dado("Golpe sagrado")) == (1, 2, 3, 4, 5, 6)
+assert j.resultado_dado(e0, "Espada", 4).pv_nigromante == 7
+assert j.resultado_dado(e0, "Golpe sagrado", 3).pv_nigromante == 11
+assert j.resultado_dado(e0, "Golpe sagrado", 4).pv_nigromante == 5
+assert j.caras_dado("Escudo") == ()
 escudo = e0._replace(turno=1, escudo_paladin=True)
 resultado = j.resultados(escudo, "Rayo")
 assert sorted(estado.pv_paladin for _, estado in resultado) == [11, 12]

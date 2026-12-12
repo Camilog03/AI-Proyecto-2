@@ -13,6 +13,38 @@ import minimax
 from pnjs import POLITICAS, jugar_partida
 
 
+ETIQUETAS_JUEGOS = {
+    "juego_cripta": "Juego Cripta",
+    "juego_puente": "Juego Puente",
+}
+
+
+def etiqueta_juego(juego):
+    """Devuelve un nombre legible para separar los resultados."""
+    return ETIQUETAS_JUEGOS.get(juego.__name__, juego.__name__)
+
+
+def ejecutar_experimentos(juego, cual):
+    """Ejecuta uno o los tres experimentos para un único juego."""
+    if cual not in ("1", "2", "3", "todos"):
+        raise ValueError("El experimento debe ser 1, 2, 3 o todos.")
+    if cual in ("1", "todos"):
+        experimento_1(juego)
+    if cual in ("2", "todos"):
+        experimento_2(juego)
+    if cual in ("3", "todos"):
+        experimento_3(juego)
+
+
+def juegos_seleccionados(nombre):
+    """Devuelve los juegos solicitados en un orden estable."""
+    if nombre == "ambos":
+        return ("cripta", "puente")
+    if nombre in ("cripta", "puente"):
+        return (nombre,)
+    raise ValueError("El juego debe ser cripta, puente o ambos.")
+
+
 def experimento_1(juego):
     """Valor del estado inicial y valor de cada primera acción de la persona."""
     print("=== Experimento 1: valor del estado inicial ===")
@@ -53,14 +85,15 @@ def experimento_3(juego, partidas=1000):
 
 
 if __name__ == "__main__":
-    nombre_juego = sys.argv[1] if len(sys.argv) > 1 else "puente"
+    nombre = sys.argv[1] if len(sys.argv) > 1 else "puente"
     cual = sys.argv[2] if len(sys.argv) > 2 else "todos"
-    juego = importlib.import_module("juego_" + nombre_juego)
     inicio = time.time()
-    if cual in ("1", "todos"):
-        experimento_1(juego)
-    if cual in ("2", "todos"):
-        experimento_2(juego)
-    if cual in ("3", "todos"):
-        experimento_3(juego)
+    try:
+        for nombre_seleccionado in juegos_seleccionados(nombre):
+            juego = importlib.import_module("juego_" + nombre_seleccionado)
+            etiqueta = etiqueta_juego(juego).upper()
+            print(f"\n{'=' * 72}\nRESULTADOS SEPARADOS: {etiqueta}\n{'=' * 72}")
+            ejecutar_experimentos(juego, cual)
+    except ValueError as error:
+        raise SystemExit(f"Error: {error}") from error
     print(f"\nTiempo total: {time.time() - inicio:.1f} s")
